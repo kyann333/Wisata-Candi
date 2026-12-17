@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wisata_candi/screens/sign_in_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/widgets/profile_info_item.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -10,13 +10,43 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool isSignedIn = true;
+  bool isSignedIn = false;
   String fullName = '';
   String userName = '';
   int favoriteCandiCount = 0;
 
-  void signIn() => setState(() => isSignedIn = true);
-  void signOut() => setState(() => isSignedIn = false);
+  @override
+  void initState() {
+    super.initState();
+    loadProfile();
+  }
+
+  Future<void> loadProfile() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      isSignedIn = preferences.getBool('isSignedIn') ?? false;
+      fullName = preferences.getString('fullname') ?? '';
+      userName = preferences.getString('username') ?? '';
+    });
+  }
+
+  Future<void> signOut() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setBool('isSignedIn', false);
+    if (!mounted) return;
+    if (!saved) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Gagal keluar dari akun.')));
+      return;
+    }
+    setState(() {
+      isSignedIn = false;
+      fullName = '';
+      userName = '';
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,13 +133,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       )
                     : TextButton(
                         onPressed: () async {
-                          final result = await Navigator.push<bool>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const SignInScreen(),
-                            ),
-                          );
-                          if (result == true && mounted) signIn();
+                          await Navigator.pushNamed(context, '/signin');
+                          if (mounted) await loadProfile();
                         },
                         child: const Text('Sign In'),
                       ),

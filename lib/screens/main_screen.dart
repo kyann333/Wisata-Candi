@@ -4,6 +4,7 @@ import 'package:wisata_candi/screens/favorite_screen.dart';
 import 'package:wisata_candi/screens/home_screen.dart';
 import 'package:wisata_candi/screens/profile_screen.dart';
 import 'package:wisata_candi/screens/search_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -16,12 +17,51 @@ class _MainScreenState extends State<MainScreen> {
   int currentIndex = 0;
   final Set<String> favoriteNames = {};
 
-  void changeFavorite(Candi candi) {
+  @override
+  void initState() {
+    super.initState();
+    loadFavorites();
+  }
+
+  Future<void> loadFavorites() async {
+    final preferences = await SharedPreferences.getInstance();
+    final savedFavorites = candiList
+        .where(
+          (candi) => preferences.getBool('favorite_${candi.name}') ?? false,
+        )
+        .map((candi) => candi.name)
+        .toSet();
+    if (!mounted) return;
     setState(() {
-      if (favoriteNames.contains(candi.name)) {
-        favoriteNames.remove(candi.name);
-      } else {
+      favoriteNames
+        ..clear()
+        ..addAll(savedFavorites);
+    });
+  }
+
+  Future<void> changeFavorite(Candi candi) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    if (preferences.getBool('isSignedIn') != true) {
+      await Navigator.pushNamed(context, '/signin');
+      return;
+    }
+
+    final key = 'favorite_${candi.name}';
+    final newValue = !(preferences.getBool(key) ?? false);
+    final saved = await preferences.setBool(key, newValue);
+    if (!mounted) return;
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Status favorit gagal disimpan.')),
+      );
+      return;
+    }
+    setState(() {
+      if (newValue) {
         favoriteNames.add(candi.name);
+      } else {
+        favoriteNames.remove(candi.name);
       }
     });
   }

@@ -5,7 +5,7 @@ import 'package:wisata_candi/screens/detail_screen.dart';
 class ItemCard extends StatelessWidget {
   final Candi candi;
   final bool isFavorite;
-  final VoidCallback? onFavoritePressed;
+  final Future<void> Function()? onFavoritePressed;
 
   const ItemCard({
     super.key,

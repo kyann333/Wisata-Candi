@@ -4,7 +4,7 @@ import 'package:wisata_candi/widgets/item_card.dart';
 
 class SearchScreen extends StatefulWidget {
   final Set<String> favoriteNames;
-  final ValueChanged<Candi> onFavoriteChanged;
+  final Future<void> Function(Candi) onFavoriteChanged;
 
   const SearchScreen({
     super.key,

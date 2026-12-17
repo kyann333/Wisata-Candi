@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/models/candi.dart';
 
-class DetailScreen extends StatelessWidget {
+class DetailScreen extends StatefulWidget {
   final Candi candi;
   final bool isFavorite;
-  final VoidCallback? onFavoritePressed;
+  final Future<void> Function()? onFavoritePressed;
 
   const DetailScreen({
     super.key,
@@ -14,13 +15,52 @@ class DetailScreen extends StatelessWidget {
   });
 
   @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  late bool isFavorite = widget.isFavorite;
+
+  @override
+  void initState() {
+    super.initState();
+    loadFavorite();
+  }
+
+  Future<void> loadFavorite() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      isFavorite =
+          preferences.getBool('favorite_${widget.candi.name}') ?? false;
+    });
+  }
+
+  Future<void> toggleFavorite() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    if (preferences.getBool('isSignedIn') != true) {
+      await Navigator.pushNamed(context, '/signin');
+      return;
+    }
+
+    await widget.onFavoritePressed?.call();
+    final updatedPreferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      isFavorite =
+          updatedPreferences.getBool('favorite_${widget.candi.name}') ?? false;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(candi.name),
+        title: Text(widget.candi.name),
         actions: [
           IconButton(
-            onPressed: onFavoritePressed,
+            onPressed: toggleFavorite,
             icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
           ),
         ],
@@ -28,9 +68,9 @@ class DetailScreen extends StatelessWidget {
       body: ListView(
         children: [
           Hero(
-            tag: candi.name,
+            tag: widget.candi.name,
             child: Image.network(
-              candi.imageAsset,
+              widget.candi.imageAsset,
               height: 280,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => const SizedBox(
@@ -45,7 +85,7 @@ class DetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  candi.name,
+                  widget.candi.name,
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
@@ -56,11 +96,14 @@ class DetailScreen extends StatelessWidget {
                   children: [
                     const Icon(Icons.location_on, color: Colors.deepPurple),
                     const SizedBox(width: 8),
-                    Text(candi.location),
+                    Text(widget.candi.location),
                   ],
                 ),
                 const SizedBox(height: 20),
-                Text(candi.description, style: const TextStyle(fontSize: 16)),
+                Text(
+                  widget.candi.description,
+                  style: const TextStyle(fontSize: 16),
+                ),
               ],
             ),
           ),

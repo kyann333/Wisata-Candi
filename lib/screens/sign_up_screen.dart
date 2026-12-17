@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -13,7 +14,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final passwordController = TextEditingController();
   String? errorText;
 
-  void signUp() {
+  Future<void> signUp() async {
     final name = nameController.text.trim();
     final username = usernameController.text.trim();
     final password = passwordController.text.trim();
@@ -29,7 +30,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
       );
       return;
     }
-    Navigator.pop(context);
+
+    final preferences = await SharedPreferences.getInstance();
+    final savedName = await preferences.setString('fullname', name);
+    final savedUsername = await preferences.setString('username', username);
+    final savedPassword = await preferences.setString('password', password);
+    if (!mounted) return;
+    if (!savedName || !savedUsername || !savedPassword) {
+      setState(() => errorText = 'Data pendaftaran gagal disimpan.');
+      return;
+    }
+    Navigator.popUntil(context, ModalRoute.withName('/signin'));
   }
 
   @override

@@ -4,7 +4,7 @@ import 'package:wisata_candi/widgets/item_card.dart';
 
 class HomeScreen extends StatelessWidget {
   final Set<String> favoriteNames;
-  final ValueChanged<Candi> onFavoriteChanged;
+  final Future<void> Function(Candi) onFavoriteChanged;
 
   const HomeScreen({
     super.key,

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wisata_candi/screens/sign_up_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -13,10 +13,27 @@ class _SignInScreenState extends State<SignInScreen> {
   final passwordController = TextEditingController();
   String? errorText;
 
-  void signIn() {
+  Future<void> signIn() async {
     if (usernameController.text.trim().isEmpty ||
         passwordController.text.isEmpty) {
       setState(() => errorText = 'Nama pengguna dan kata sandi wajib diisi.');
+      return;
+    }
+
+    final preferences = await SharedPreferences.getInstance();
+    final savedUsername = preferences.getString('username');
+    final savedPassword = preferences.getString('password');
+    if (usernameController.text.trim() != savedUsername ||
+        passwordController.text != savedPassword) {
+      if (!mounted) return;
+      setState(() => errorText = 'Nama pengguna atau kata sandi salah.');
+      return;
+    }
+
+    final saved = await preferences.setBool('isSignedIn', true);
+    if (!mounted) return;
+    if (!saved) {
+      setState(() => errorText = 'Status masuk gagal disimpan.');
       return;
     }
     Navigator.pop(context, true);
@@ -64,10 +81,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
               ),
               TextButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const SignUpScreen()),
-                ),
+                onPressed: () => Navigator.pushNamed(context, '/signup'),
                 child: const Text('Belum punya akun? Sign Up'),
               ),
             ],
