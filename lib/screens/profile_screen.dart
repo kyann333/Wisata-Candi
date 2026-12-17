@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/widgets/profile_info_item.dart';
+import 'package:wisata_candi/services/crypto_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -23,11 +24,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> loadProfile() async {
     final preferences = await SharedPreferences.getInstance();
+    final crypto = await CryptoService.create();
+    final encryptedFullName = preferences.getString('fullname');
+    final encryptedUserName = preferences.getString('username');
+    final decryptedFullName = await crypto.decryptText(encryptedFullName);
+    final decryptedUserName = await crypto.decryptText(encryptedUserName);
     if (!mounted) return;
     setState(() {
       isSignedIn = preferences.getBool('isSignedIn') ?? false;
-      fullName = preferences.getString('fullname') ?? '';
-      userName = preferences.getString('username') ?? '';
+      fullName = isSignedIn ? decryptedFullName ?? '' : '';
+      userName = isSignedIn ? decryptedUserName ?? '' : '';
     });
   }
 

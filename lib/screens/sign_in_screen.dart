@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:logger/logger.dart';
+import 'package:wisata_candi/services/crypto_service.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -11,6 +13,7 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
+  final Logger _logger = Logger();
   String? errorText;
 
   Future<void> signIn() async {
@@ -20,23 +23,36 @@ class _SignInScreenState extends State<SignInScreen> {
       return;
     }
 
-    final preferences = await SharedPreferences.getInstance();
-    final savedUsername = preferences.getString('username');
-    final savedPassword = preferences.getString('password');
-    if (usernameController.text.trim() != savedUsername ||
-        passwordController.text != savedPassword) {
-      if (!mounted) return;
-      setState(() => errorText = 'Nama pengguna atau kata sandi salah.');
-      return;
-    }
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final crypto = await CryptoService.create();
+      final savedUsername = await crypto.decryptText(
+        preferences.getString('username'),
+      );
+      final savedPassword = await crypto.decryptText(
+        preferences.getString('password'),
+      );
+      if (usernameController.text.trim() != savedUsername ||
+          passwordController.text != savedPassword) {
+        if (!mounted) return;
+        _logger.w('Percobaan masuk dengan kredensial yang salah.');
+        setState(() => errorText = 'Nama pengguna atau kata sandi salah.');
+        return;
+      }
 
-    final saved = await preferences.setBool('isSignedIn', true);
-    if (!mounted) return;
-    if (!saved) {
-      setState(() => errorText = 'Status masuk gagal disimpan.');
-      return;
+      final saved = await preferences.setBool('isSignedIn', true);
+      if (!mounted) return;
+      if (!saved) {
+        setState(() => errorText = 'Status masuk gagal disimpan.');
+        return;
+      }
+      _logger.i('Masuk ke Wisata Candi berhasil.');
+      Navigator.pop(context, true);
+    } catch (error) {
+      _logger.e('Proses masuk gagal.', error: error);
+      if (!mounted) return;
+      setState(() => errorText = 'Terjadi kesalahan saat masuk.');
     }
-    Navigator.pop(context, true);
   }
 
   @override

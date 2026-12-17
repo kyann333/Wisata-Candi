@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:logger/logger.dart';
+import 'package:wisata_candi/services/crypto_service.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -12,6 +14,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final nameController = TextEditingController();
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
+  final Logger _logger = Logger();
   String? errorText;
 
   Future<void> signUp() async {
@@ -31,16 +34,34 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    final preferences = await SharedPreferences.getInstance();
-    final savedName = await preferences.setString('fullname', name);
-    final savedUsername = await preferences.setString('username', username);
-    final savedPassword = await preferences.setString('password', password);
-    if (!mounted) return;
-    if (!savedName || !savedUsername || !savedPassword) {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final crypto = await CryptoService.create();
+      final encryptedName = await crypto.encryptText(name);
+      final encryptedUsername = await crypto.encryptText(username);
+      final encryptedPassword = await crypto.encryptText(password);
+      final savedName = await preferences.setString('fullname', encryptedName);
+      final savedUsername = await preferences.setString(
+        'username',
+        encryptedUsername,
+      );
+      final savedPassword = await preferences.setString(
+        'password',
+        encryptedPassword,
+      );
+      await preferences.setBool('isSignedIn', false);
+      if (!mounted) return;
+      if (!savedName || !savedUsername || !savedPassword) {
+        setState(() => errorText = 'Data pendaftaran gagal disimpan.');
+        return;
+      }
+      _logger.i('Pendaftaran Wisata Candi berhasil disimpan.');
+      Navigator.popUntil(context, ModalRoute.withName('/signin'));
+    } catch (error) {
+      _logger.e('Pendaftaran gagal.', error: error);
+      if (!mounted) return;
       setState(() => errorText = 'Data pendaftaran gagal disimpan.');
-      return;
     }
-    Navigator.popUntil(context, ModalRoute.withName('/signin'));
   }
 
   @override

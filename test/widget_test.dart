@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/main.dart';
+import 'package:wisata_candi/services/crypto_service.dart';
 
 void main() {
   testWidgets('Menampilkan halaman utama wisata candi', (
@@ -34,9 +35,22 @@ void main() {
     await tester.pumpAndSettle();
 
     final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getString('fullname'), 'Nama Tes');
-    expect(preferences.getString('username'), 'akun_tes');
-    expect(preferences.getString('password'), 'SandiTes1!');
+    final crypto = await CryptoService.create();
+    expect(
+      await crypto.decryptText(preferences.getString('fullname')),
+      'Nama Tes',
+    );
+    expect(
+      await crypto.decryptText(preferences.getString('username')),
+      'akun_tes',
+    );
+    expect(
+      await crypto.decryptText(preferences.getString('password')),
+      'SandiTes1!',
+    );
+    expect(preferences.getString('fullname'), isNot('Nama Tes'));
+    expect(preferences.getString('username'), isNot('akun_tes'));
+    expect(preferences.getString('password'), isNot('SandiTes1!'));
     expect(find.widgetWithText(ElevatedButton, 'Sign In'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), 'akun_tes');
