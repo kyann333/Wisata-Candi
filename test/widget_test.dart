@@ -30,7 +30,24 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'Nama Tes');
     await tester.enterText(find.byType(TextField).at(1), 'akun_tes');
-    await tester.enterText(find.byType(TextField).at(2), 'SandiTes1!');
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(2)).obscureText,
+      isTrue,
+    );
+    await tester.tap(find.byTooltip('Tampilkan kata sandi'));
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(2)).obscureText,
+      isFalse,
+    );
+    await tester.tap(find.byTooltip('Sembunyikan kata sandi'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(2), 'pendek7');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign Up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kata sandi minimal 8 karakter.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(2), 'pelangit');
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign Up'));
     await tester.pumpAndSettle();
 
@@ -46,7 +63,7 @@ void main() {
     );
     expect(
       await crypto.decryptText(preferences.getString('password')),
-      'SandiTes1!',
+      'pelangit',
     );
     expect(preferences.getString('fullname'), isNot('Nama Tes'));
     expect(preferences.getString('username'), isNot('akun_tes'));
@@ -54,7 +71,19 @@ void main() {
     expect(find.widgetWithText(ElevatedButton, 'Sign In'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), 'akun_tes');
-    await tester.enterText(find.byType(TextField).at(1), 'SandiTes1!');
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(1)).obscureText,
+      isTrue,
+    );
+    await tester.tap(find.byTooltip('Tampilkan kata sandi'));
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(1)).obscureText,
+      isFalse,
+    );
+    await tester.tap(find.byTooltip('Sembunyikan kata sandi'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(1), 'pelangit');
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pumpAndSettle();
 

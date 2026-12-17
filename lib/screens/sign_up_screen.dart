@@ -15,22 +15,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
   final Logger _logger = Logger();
+  bool _obscurePassword = true;
   String? errorText;
 
   Future<void> signUp() async {
     final name = nameController.text.trim();
     final username = usernameController.text.trim();
     final password = passwordController.text.trim();
-    final validPassword =
-        password.length >= 8 &&
-        password.contains(RegExp(r'[A-Z]')) &&
-        password.contains(RegExp(r'[a-z]')) &&
-        password.contains(RegExp(r'[0-9]')) &&
-        password.contains(RegExp(r'[!@#\$%^&*(),.?":{}|<>]'));
+    final validPassword = password.length >= 8;
+    // Aturan ketat sebelumnya tetap disimpan sebagai referensi, tetapi tidak aktif:
+    // final validPassword =
+    //     password.length >= 8 &&
+    //     password.contains(RegExp(r'[A-Z]')) &&
+    //     password.contains(RegExp(r'[a-z]')) &&
+    //     password.contains(RegExp(r'[0-9]')) &&
+    //     password.contains(RegExp(r'[!@#\$%^&*(),.?":{}|<>]'));
     if (name.isEmpty || username.isEmpty || !validPassword) {
-      setState(
-        () => errorText = 'Kata sandi minimal 8 karakter dan harus memuat [A-Z], [a-z], [0-9], serta simbol.',
-      );
+      setState(() => errorText = 'Kata sandi minimal 8 karakter.');
       return;
     }
 
@@ -98,11 +99,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: passwordController,
-              obscureText: true,
+              obscureText: _obscurePassword,
               decoration: InputDecoration(
                 labelText: 'Kata sandi',
+                helperText: 'Gunakan minimal 8 karakter dan hindari kata sandi yang mudah ditebak.',
                 errorText: errorText,
                 border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword
+                      ? 'Tampilkan kata sandi'
+                      : 'Sembunyikan kata sandi',
+                  onPressed: () {
+                    setState(() => _obscurePassword = !_obscurePassword);
+                  },
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 20),
