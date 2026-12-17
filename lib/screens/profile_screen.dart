@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/widgets/profile_info_item.dart';
 import 'package:wisata_candi/services/crypto_service.dart';
@@ -15,6 +18,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String fullName = '';
   String userName = '';
   int favoriteCandiCount = 0;
+  String profileImagePath = '';
 
   @override
   void initState() {
@@ -34,12 +38,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isSignedIn = preferences.getBool('isSignedIn') ?? false;
       fullName = isSignedIn ? decryptedFullName ?? '' : '';
       userName = isSignedIn ? decryptedUserName ?? '' : '';
+      profileImagePath = preferences.getString('profile_image_path') ?? '';
     });
   }
 
   Future<void> signOut() async {
     final preferences = await SharedPreferences.getInstance();
     final saved = await preferences.setBool('isSignedIn', false);
+    await preferences.setString('fullname', '');
+    await preferences.setString('username', '');
+    await preferences.setString('password', '');
     if (!mounted) return;
     if (!saved) {
       ScaffoldMessenger.of(
@@ -52,6 +60,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
       fullName = '';
       userName = '';
     });
+  }
+
+  Future<void> editFullName() async {
+    final controller = TextEditingController(text: fullName);
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ubah nama lengkap'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Nama lengkap',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (newName == null || newName.isEmpty) return;
+
+    try {
+      final crypto = await CryptoService.create();
+      final encryptedName = await crypto.encryptText(newName);
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setString('fullname', encryptedName);
+      if (!mounted) return;
+      if (!saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nama lengkap gagal diperbarui.')),
+        );
+        return;
+      }
+      setState(() => fullName = newName);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nama lengkap gagal diperbarui.')),
+      );
+    }
+  }
+
+  Future<void> _showPicker() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ListTile(title: Text('Pilih foto profil')),
+          ListTile(
+            leading: const Icon(Icons.photo_library),
+            title: const Text('Galeri'),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              _getImage(ImageSource.gallery);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_camera),
+            title: const Text('Kamera'),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              _getImage(ImageSource.camera);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _getImage(ImageSource source) async {
+    try {
+      final pickedFile = await ImagePicker().pickImage(
+        source: source,
+        imageQuality: 85,
+      );
+      if (pickedFile == null) return;
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setString(
+        'profile_image_path',
+        pickedFile.path,
+      );
+      if (!mounted) return;
+      if (!saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Foto profil gagal disimpan.')),
+        );
+        return;
+      }
+      setState(() => profileImagePath = pickedFile.path);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Foto profil tidak dapat dipilih.')),
+      );
+    }
   }
 
   @override
@@ -83,14 +199,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             shape: BoxShape.circle,
                           ),
-                          child: const CircleAvatar(
+                          child: CircleAvatar(
                             radius: 50,
-                            child: Icon(Icons.person, size: 56),
+                            backgroundImage:
+                                profileImagePath.isNotEmpty &&
+                                    File(profileImagePath).existsSync()
+                                ? FileImage(File(profileImagePath))
+                                : null,
+                            child:
+                                profileImagePath.isEmpty ||
+                                    !File(profileImagePath).existsSync()
+                                ? const Icon(Icons.person, size: 56)
+                                : null,
                           ),
                         ),
                         if (isSignedIn)
                           IconButton(
-                            onPressed: () {},
+                            onPressed: _showPicker,
+                            tooltip: 'Pilih foto profil',
                             icon: Icon(
                               Icons.camera_alt,
                               color: Colors.deepPurple[50],
@@ -117,7 +243,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   label: 'Nama',
                   value: fullName,
                   showEditIcon: isSignedIn,
-                  onEditPressed: () => debugPrint('Icon edit ditekan ...'),
+                  onEditPressed: editFullName,
                   iconColor: Colors.blue,
                 ),
                 const SizedBox(height: 4),

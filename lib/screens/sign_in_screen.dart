@@ -32,6 +32,14 @@ class _SignInScreenState extends State<SignInScreen> {
       final savedPassword = await crypto.decryptText(
         preferences.getString('password'),
       );
+      if (savedUsername == null || savedPassword == null) {
+        if (!mounted) return;
+        _logger.w('Percobaan masuk tanpa data akun tersimpan.');
+        setState(
+          () => errorText = 'Belum ada akun yang tersimpan. Silakan Sign Up.',
+        );
+        return;
+      }
       if (usernameController.text.trim() != savedUsername ||
           passwordController.text != savedPassword) {
         if (!mounted) return;
@@ -47,7 +55,8 @@ class _SignInScreenState extends State<SignInScreen> {
         return;
       }
       _logger.i('Masuk ke Wisata Candi berhasil.');
-      Navigator.pop(context, true);
+      setState(() => errorText = null);
+      Navigator.popUntil(context, ModalRoute.withName('/'));
     } catch (error) {
       _logger.e('Proses masuk gagal.', error: error);
       if (!mounted) return;

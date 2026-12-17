@@ -60,6 +60,13 @@ void main() {
 
     expect(preferences.getBool('isSignedIn'), isTrue);
     expect(find.text('Sign Out'), findsOneWidget);
+
+    await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+    expect(preferences.getBool('isSignedIn'), isFalse);
+    expect(preferences.getString('fullname'), '');
+    expect(preferences.getString('username'), '');
+    expect(preferences.getString('password'), '');
   });
 
   testWidgets('Favorit meminta sign in lalu menyimpan pilihan pengguna masuk', (

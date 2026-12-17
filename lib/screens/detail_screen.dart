@@ -61,7 +61,15 @@ class _DetailScreenState extends State<DetailScreen> {
         actions: [
           IconButton(
             onPressed: toggleFavorite,
-            icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+            tooltip: isFavorite
+                ? 'Hapus ${widget.candi.name} dari favorit'
+                : 'Tambah ${widget.candi.name} ke favorit',
+            icon: AnimatedScale(
+              scale: isFavorite ? 1.12 : 1,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              child: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+            ),
           ),
         ],
       ),

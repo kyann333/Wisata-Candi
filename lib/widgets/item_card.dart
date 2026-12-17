@@ -61,6 +61,9 @@ class ItemCard extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: onFavoritePressed,
+                    tooltip: isFavorite
+                        ? 'Hapus ${candi.name} dari favorit'
+                        : 'Tambah ${candi.name} ke favorit',
                     icon: Icon(
                       isFavorite ? Icons.favorite : Icons.favorite_border,
                       color: isFavorite ? Colors.red : null,
